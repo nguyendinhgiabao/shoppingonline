@@ -114,7 +114,11 @@ class ProductDetail extends Component {
                     value="UPDATE"
                     onClick={(e) => this.btnUpdateClick(e)}
                   />
-                  <input type="submit" value="DELETE" />
+                  <input
+                    type="submit"
+                    value="DELETE"
+                    onClick={(e) => this.btnDeleteClick(e)}
+                  />
                 </td>
               </tr>
               <tr>
@@ -148,6 +152,16 @@ class ProductDetail extends Component {
     }
   }
   // event-handlers
+  previewImage(e) {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        this.setState({ imgProduct: evt.target.result });
+      };
+      reader.readAsDataURL(file);
+    }
+  }
   btnAddClick(e) {
     e.preventDefault();
     const name = this.state.txtName;
@@ -167,16 +181,6 @@ class ProductDetail extends Component {
       this.apiPostProduct(prod);
     } else {
       alert("Please input name and price and category and image");
-    }
-  }
-  previewImage(e) {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        this.setState({ imgProduct: evt.target.result });
-      };
-      reader.readAsDataURL(file);
     }
   }
   btnUpdateClick(e) {
@@ -202,6 +206,17 @@ class ProductDetail extends Component {
       alert("Please input id and name and price and category and image");
     }
   }
+  btnDeleteClick(e) {
+    e.preventDefault();
+    if (window.confirm("ARE YOU SURE ?")) {
+      const id = this.state.txtID;
+      if (id) {
+        this.apiDeleteProduct(id);
+      } else {
+        alert("Please input id");
+      }
+    }
+  }
   // apis
   apiGetCategories() {
     const config = { headers: { "x-access-token": this.context.token } };
@@ -210,7 +225,6 @@ class ProductDetail extends Component {
       this.setState({ categories: result });
     });
   }
-
   apiPostProduct(prod) {
     const config = { headers: { "x-access-token": this.context.token } };
     axios.post("/api/admin/products", prod, config).then((res) => {
@@ -223,38 +237,37 @@ class ProductDetail extends Component {
       }
     });
   }
+  apiDeleteProduct(id) {
+    const config = { headers: { "x-access-token": this.context.token } };
+    axios.delete("/api/admin/products/" + id, config).then((res) => {
+      const result = res.data;
+      if (result) {
+        alert("OK BABY !");
+        this.apiGetProducts();
+      } else {
+        alert("SORRY BABY !");
+      }
+    });
+  }
   apiGetProducts() {
     const config = { headers: { "x-access-token": this.context.token } };
     axios
       .get("/api/admin/products?page=" + this.props.curPage, config)
       .then((res) => {
         const result = res.data;
-        this.props.updateProducts(
-          result.products,
-          result.noPages,
-          result.curPage,
-        );
         if (result.products.length !== 0) {
-          this.props.updateProducts(
-            result.products,
-            result.noPages,
-            result.curPage,
-          );
+          this.props.updateProducts(result.products, result.noPages);
         } else {
-          const curPage = this.props.curPage - 1;
           axios
-            .get("/api/admin/products?page=" + curPage, config)
+            .get("/api/admin/products?page=" + (this.props.curPage - 1), config)
             .then((res) => {
               const result = res.data;
-              this.props.updateProducts(
-                result.products,
-                result.noPages,
-                curPage,
-              );
+              this.props.updateProducts(result.products, result.noPages);
             });
         }
       });
   }
+
   apiPutProduct(id, prod) {
     const config = { headers: { "x-access-token": this.context.token } };
     axios.put("/api/admin/products/" + id, prod, config).then((res) => {

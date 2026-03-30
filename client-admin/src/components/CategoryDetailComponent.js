@@ -1,18 +1,16 @@
-import axios from "axios";
-import React, { Component } from "react";
-import MyContext from "../contexts/MyContext";
+import axios from 'axios';
+import React, { Component } from 'react';
+import MyContext from '../contexts/MyContext';
 
 class CategoryDetail extends Component {
   static contextType = MyContext;
-
   constructor(props) {
     super(props);
     this.state = {
-      txtID: "",
-      txtName: "",
+      txtID: '',
+      txtName: ''
     };
   }
-
   render() {
     return (
       <div className="float-right">
@@ -22,49 +20,18 @@ class CategoryDetail extends Component {
             <tbody>
               <tr>
                 <td>ID</td>
-                <td>
-                  <input
-                    disabled
-                    type="text"
-                    value={this.state.txtID}
-                    onChange={(e) => {
-                      this.setState({ txtID: e.target.value });
-                    }}
-                    readOnly={true}
-                  />
-                </td>
+                <td><input disabled type="text" value={this.state.txtID} onChange={(e) => { this.setState({ txtID: e.target.value }) }} readOnly={true} /></td>
               </tr>
               <tr>
                 <td>Name</td>
-                <td>
-                  <input
-                    type="text"
-                    value={this.state.txtName}
-                    onChange={(e) => {
-                      this.setState({ txtName: e.target.value });
-                    }}
-                  />
-                </td>
+                <td><input type="text" value={this.state.txtName} onChange={(e) => { this.setState({ txtName: e.target.value }) }} /></td>
               </tr>
               <tr>
                 <td></td>
                 <td>
-                  <input
-                    type="submit"
-                    value="ADD NEW"
-                    onClick={(e) => this.btnAddClick(e)}
-                  />
-                  {/* <input type="submit" value="UPDATE" /> */}
-                  <input
-                    type="submit"
-                    value="UPDATE"
-                    onClick={(e) => this.btnUpdateClick(e)}
-                  />
-                  <input
-                    type="submit"
-                    value="DELETE"
-                    onClick={(e) => this.btnDeleteClick(e)}
-                  />
+                  <input type="submit" value="ADD NEW" onClick={(e) => this.btnAddClick(e)} />
+                  <input type="submit" value="UPDATE" onClick={(e) => this.btnUpdateClick(e)} />
+                  <input type="submit" value="DELETE" onClick={(e) => this.btnDeleteClick(e)} />
                 </td>
               </tr>
             </tbody>
@@ -73,42 +40,30 @@ class CategoryDetail extends Component {
       </div>
     );
   }
-
   componentDidUpdate(prevProps) {
     if (this.props.item !== prevProps.item) {
-      this.setState({
-        txtID: this.props.item._id,
-        txtName: this.props.item.name,
-      });
+      this.setState({ txtID: this.props.item._id, txtName: this.props.item.name });
     }
   }
-
-  // event-handlers
-  btnDeleteClick(e) {
-    e.preventDefault();
-    if (window.confirm("ARE YOU SURE?")) {
-      const id = this.state.txtID;
-      if (id) {
-        this.apiDeleteCategory(id);
-      } else {
-        alert("Please input id");
-      }
-    }
-  }
-  apiDeleteCategory(id) {
-    const config = { headers: { "x-access-token": this.context.token } };
-    axios.delete("/api/admin/categories/" + id, config).then((res) => {
+  apiGetCategories() {
+    const config = { headers: { 'x-access-token': this.context.token } };
+    axios.get('/api/admin/categories', config).then((res) => {
       const result = res.data;
-      if (result) {
-        alert("SUCCESS!");
-        this.apiGetCategories();
-      } else {
-        alert("FAIL!");
-      }
+      this.props.updateCategories(result);
     });
   }
-
-  btnUpdateClick(e) {
+  // event-handlers
+	 btnAddClick(e) {
+	   e.preventDefault();
+	    const name = this.state.txtName;
+	    if (name) {
+	      const cate = { name: name };
+	      this.apiPostCategory(cate);
+	    } else {
+	      alert('Please input name');
+	    }
+	 }
+   btnUpdateClick(e) {
     e.preventDefault();
     const id = this.state.txtID;
     const name = this.state.txtName;
@@ -116,60 +71,56 @@ class CategoryDetail extends Component {
       const cate = { name: name };
       this.apiPutCategory(id, cate);
     } else {
-      alert("Please input id and name");
+      alert('Please input id and name');
     }
   }
-
-  btnAddClick(e) {
+  btnDeleteClick(e) {
     e.preventDefault();
-    const name = this.state.txtName;
-    if (name) {
-      const cate = { name: name };
-      this.apiPostCategory(cate);
-    } else {
-      alert("Please input name");
+    if (window.confirm('ARE YOU SURE?')) {
+      const id = this.state.txtID;
+      if (id) {
+        this.apiDeleteCategory(id);
+      } else {
+        alert('Please input id');
+      }
     }
   }
-  // apis
-  apiPutCategory(id, cate) {
-    const config = { headers: { "x-access-token": this.context.token } };
-    axios.put("/api/admin/categories/" + id, cate, config).then((res) => {
-      console.log(res);
-
+ // apis
+  apiPostCategory(cate) {
+    const config = { headers: { 'x-access-token': this.context.token } };
+    axios.post('/api/admin/categories', cate, config).then((res) => {
       const result = res.data;
       if (result) {
-        alert("SUCCESS!");
+        alert('SUCCESS!');
         this.apiGetCategories();
       } else {
-        alert("FAIL!");
+        alert('FAIL!');
       }
     });
   }
-  apiGetCategories() {
-    const config = { headers: { "x-access-token": this.context.token } };
-    axios.get("/api/admin/categories", config).then((res) => {
+   apiPutCategory(id, cate) {
+    const config = { headers: { 'x-access-token': this.context.token } };
+    axios.put('/api/admin/categories/' + id, cate, config).then((res) => {
       const result = res.data;
-      this.props.updateCategories(result);
-    });
-  }
-  apiPostCategory(cate) {
-    const config = {
-      headers: {
-        "x-access-token": this.context.token,
-      },
-    };
-
-    axios.post("/api/admin/categories", cate, config).then((res) => {
-      const result = res.data;
-
       if (result) {
-        alert("OK BABY!");
+        alert('SUCCESS!');
         this.apiGetCategories();
       } else {
-        alert("SORRY BABY!");
+        alert('FAIL!');
+      }
+    });
+  }
+  apiDeleteCategory(id) {
+    const config = { headers: { 'x-access-token': this.context.token } };
+    axios.delete('/api/admin/categories/' + id, config).then((res) => {
+      const result = res.data;
+      if (result) {
+        alert('SUCCESS!');
+        this.apiGetCategories();
+      } else {
+        alert('FAIL!');
       }
     });
   }
 }
-
 export default CategoryDetail;
